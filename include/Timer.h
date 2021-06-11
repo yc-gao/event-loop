@@ -21,7 +21,6 @@ class Timer : public std::enable_shared_from_this<Timer> {
   duration_type duration_;
   functor_type functor_;
   bool repeated_;
-  std::atomic<bool> running_{true};
 };
 
 template <typename... Args>

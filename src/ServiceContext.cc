@@ -1,5 +1,6 @@
 #include "ServiceContext.h"
 
+#include "ExecutorService.h"
 #include "ServiceRegistry.h"
 
 ServiceContext::ServiceContext(int concurrency_hint)
@@ -19,4 +20,9 @@ void ServiceContext::Shutdown() {
   on_shutdown_();
 }
 
-void ServiceContext::Run() { service_registry->Join(); }
+void ServiceContext::Run() {
+  ExecutorService* service = &UseService<ExecutorService>();
+  service->Release();
+  service->Run();
+  service_registry->Join();
+}

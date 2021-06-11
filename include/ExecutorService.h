@@ -23,6 +23,8 @@ class ExecutorService : public ServiceAdapter<ExecutorService> {
   // Queue for running
   void Post(functor_type&& functor);
 
+  void Run();
+
   void ThreadFunc();
 
   void Join();

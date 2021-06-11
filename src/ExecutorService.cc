@@ -7,7 +7,7 @@
 #include "logging.h"
 
 ExecutorService::ExecutorService(ServiceContext* context) : context_(context) {
-  int num_thread = std::max(context->concurrency_hint, 2);
+  int num_thread = std::max(context_->concurrency_hint, 1);
   for (int i = 0; i < num_thread; ++i) {
     thread_group_.create_thread(std::bind(&ExecutorService::ThreadFunc, this));
   }
@@ -24,6 +24,8 @@ void ExecutorService::Post(functor_type&& functor) {
   CHECK(IsWorking()) << "Error: post functor to closed ExecutorService";
   functor_queue_.enqueue(std::move(functor));
 }
+
+void ExecutorService::Run() { ThreadFunc(); }
 
 void ExecutorService::ThreadFunc() {
   while (1) {

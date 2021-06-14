@@ -70,11 +70,11 @@ RUN wget https://github.com/abseil/abseil-cpp/archive/refs/tags/20210324.0.tar.g
 
 # install fmt
 RUN git clone --depth 1 https://github.com/fmtlib/fmt.git \
-    && (cd fmt && mkdir _build && cd _build && cmake .. && make -j8 && make install) \
+    && (cd fmt && mkdir _build && cd _build && cmake .. -DBUILD_SHARED_LIBS=ON && make -j8 && make install) \
     && rm -rf * && ldconfig
 # install folly
 RUN git clone --depth 1 https://github.com/facebook/folly \
-    && (cd folly && mkdir _build && cd _build && cmake .. && make -j8 && make install) \
+    && (cd folly && mkdir _build && cd _build && cmake .. -DBUILD_SHARED_LIBS=ON && make -j8 && make install) \
     && rm -rf * && ldconfig
 
 # install nlohmann/json

@@ -32,10 +32,10 @@ int main(int argc, char const *argv[]) {
       ->Attach(ctx);
 
   std::make_shared<Timer>(
-      std::chrono::seconds(1),
+      std::chrono::milliseconds(100),
       [] {
         auto now = std::chrono::steady_clock::now();
-        std::cout << "From timer, duration: "
+        std::cout << "From repeated timer, duration: "
                   << std::chrono::duration_cast<std::chrono::milliseconds>(
                          now.time_since_epoch())
                          .count()

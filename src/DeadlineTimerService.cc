@@ -10,40 +10,27 @@
 #include "ServiceContext.h"
 #include "logging.h"
 
-DeadlineTimerService::DeadlineTimerService(ServiceContext* context)
+DeadlineTimerService::DeadlineTimerService(ServiceContext& context)
     : context_(context),
-      timerfd_(timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC)),
-      channel_(new ReactorChannel(timerfd_)),
-      reactor_(&context_->UseService<ReactorService>()),
-      executor_(&context_->UseService<ExecutorService>()) {
-  OnClosing([this] {
-    reactor_->RemoveChannel(channel_);
-    close(timerfd_);
-    Close();
-  });
+      reactor_(context_.UseService<ReactorService>()),
+      executor_(context_.UseService<ExecutorService>()) {
+  OnClosing([this] { Close(); });
   OnClosed([this] {
-    reactor_->Release();
-    executor_->Release();
+    reactor_.Release();
+    executor_.Release();
   });
-
-  channel_->SetReadCallback([this] {
-    char buf[8];
-    read(timerfd_, buf, sizeof(buf));
-    this->OnDeadline();
-  });
-  reactor_->AddChannel(channel_);
 }
 
-DeadlineTimerService::~DeadlineTimerService() { delete channel_; }
+DeadlineTimerService::~DeadlineTimerService() {}
 
-void DeadlineTimerService::ScheduleAfter(const duration_type& duration,
-                                         functor_type&& functor,
-                                         bool repeated) {
+void* DeadlineTimerService::ScheduleAfter(const duration_type& duration,
+                                          functor_type&& functor,
+                                          bool repeated) {
   CHECK(IsWorking());
-  {
-    std::lock_guard<std::mutex> lock(mutex_for_deadline_timers_);
-    deadline_timers_.emplace(duration, std::move(functor), repeated);
-  }
+
+  int timerfd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
+  CHECK_NE(timerfd, -1) << strerror(errno);
+
   struct itimerspec newValue;
   struct itimerspec oldValue;
   memset(&newValue, 0, sizeof(newValue));
@@ -54,23 +41,25 @@ void DeadlineTimerService::ScheduleAfter(const duration_type& duration,
     newValue.it_interval.tv_sec = duration.count() / std::nano::den;
     newValue.it_interval.tv_nsec = duration.count() % std::nano::den;
   }
-  timerfd_settime(timerfd_, 0, &newValue, &oldValue);
+  timerfd_settime(timerfd, 0, &newValue, &oldValue);
+
+  ReactorChannel* channel = new ReactorChannel(timerfd);
+
+  channel->SetReadCallback([functor = std::move(functor), timerfd, this] {
+    char buf[8];
+    read(timerfd, buf, sizeof(buf));
+    executor_.Dispatch([=] { functor(); });
+  });
+
+  reactor_.AddChannel(channel);
+
+  return channel;
 }
 
-void DeadlineTimerService::OnDeadline() {
-  std::lock_guard<std::mutex> lock(mutex_for_deadline_timers_);
-  std::set<DeadlineTimer> timers;
-  auto beg = deadline_timers_.begin();
-  auto end = deadline_timers_.lower_bound(
-      DeadlineTimer(std::chrono::steady_clock::now()));
-  for (auto it = beg; it != end; ++it) {
-    executor_->Dispatch([functor = it->functor] { functor(); });
-    timers.emplace(*it);
-  }
-  deadline_timers_.erase(beg, end);
-  for (auto&& timer : timers) {
-    if (timer.repeated) {
-      deadline_timers_.insert(std::move(timer));
-    }
-  }
+void DeadlineTimerService::Remove(void* timer) {
+  CHECK_NOTNULL(timer);
+  ReactorChannel* channel = static_cast<ReactorChannel*>(timer);
+  reactor_.RemoveChannel(channel);
+  close(channel->Fd());
+  delete channel;
 }

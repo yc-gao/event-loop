@@ -14,7 +14,7 @@ class ExecutorService : public ServiceAdapter<ExecutorService> {
   typedef std::function<void()> functor_type;
   typedef folly::UMPMCQueue<functor_type, false> queue_type;
 
-  ExecutorService(ServiceContext* context);
+  ExecutorService(ServiceContext& context);
   virtual ~ExecutorService();
 
   // Run Immediately
@@ -30,7 +30,7 @@ class ExecutorService : public ServiceAdapter<ExecutorService> {
   void Join();
 
  private:
-  ServiceContext* context_;
+  ServiceContext& context_;
   queue_type functor_queue_;
 
   boost::thread_group thread_group_;

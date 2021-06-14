@@ -13,7 +13,7 @@ struct ServiceContext {
 
   template <typename Service>
   Service& UseService(int id = 0) {
-    return service_registry->template UseService<Service>(this, id);
+    return service_registry->template UseService<Service>(*this, id);
   }
 
   void OnShutdown(functor_type&& functor);

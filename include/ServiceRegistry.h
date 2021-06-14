@@ -22,20 +22,21 @@ class ServiceRegistry {
     key_type Next() const { return key_type{info, id + 1}; }
   };
 
+  virtual ~ServiceRegistry();
+
   template <typename Tp>
   key_type GenerateKey(int id) {
     return key_type{&typeid(Tp), id};
   }
 
   template <typename ServiceType>
-  ServiceType& UseService(ServiceContext* context, int id) {
+  ServiceType& UseService(ServiceContext& context, int id) {
     key_type key = GenerateKey<ServiceType>(id);
     ServiceBuilder builder = typename ServiceType::Builder(context);
-    return *dynamic_cast<ServiceType*>(DoUseService(key, builder, context));
+    return *dynamic_cast<ServiceType*>(DoUseService(key, builder));
   }
 
-  Service* DoUseService(key_type key, const ServiceBuilder& builder,
-                        ServiceContext* context);
+  Service* DoUseService(key_type key, const ServiceBuilder& builder);
 
   void Shutdown();
 

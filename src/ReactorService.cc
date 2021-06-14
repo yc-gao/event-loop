@@ -12,12 +12,12 @@
 #include "ServiceContext.h"
 #include "logging.h"
 
-ReactorService::ReactorService(ServiceContext* context)
+ReactorService::ReactorService(ServiceContext& context)
     : context_(context),
-      executor_service_(&context_->UseService<ExecutorService>()),
+      executor_service_(context_.UseService<ExecutorService>()),
       epollfd_(epoll_create1(EPOLL_CLOEXEC)) {
-  OnClosed([this] { executor_service_->Release(); });
-  executor_service_->Post(std::bind(&ReactorService::Run, this));
+  OnClosed([this] { executor_service_.Release(); });
+  executor_service_.Post(std::bind(&ReactorService::Run, this));
 }
 
 ReactorService::~ReactorService() { close(epollfd_); }
@@ -37,12 +37,14 @@ void ReactorService::AddChannel(ReactorChannel* channel) {
 
   CHECK_EQ(epoll_ctl(epollfd_, EPOLL_CTL_ADD, channel->Fd(), &event), 0)
       << strerror(errno);
+  channel_count_++;
 }
 
 void ReactorService::RemoveChannel(ReactorChannel* channel) {
   CHECK(IsWorking());
   CHECK_EQ(epoll_ctl(epollfd_, EPOLL_CTL_DEL, channel->Fd(), NULL), 0)
       << strerror(errno);
+  channel_count_--;
 }
 
 void ReactorService::RunInLoop(functor_type&& functor) {
@@ -75,6 +77,7 @@ void ReactorService::Run() {
       functor_queue_.dequeue()();
     }
     if (!IsWorking()) {
+      CHECK_EQ(channel_count_, 0);
       while (!functor_queue_.empty()) {
         functor_queue_.dequeue()();
       }

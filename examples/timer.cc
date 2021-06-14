@@ -18,8 +18,21 @@ int main(int argc, char const *argv[]) {
   ServiceContext ctx;
   signal_entry.connect([&](int) { ctx.Shutdown(); });
 
-  make_timer(
+  std::make_shared<Timer>(
       std::chrono::milliseconds(10),
+      [] {
+        auto now = std::chrono::steady_clock::now();
+        std::cout << "From repeated timer, duration: "
+                  << std::chrono::duration_cast<std::chrono::milliseconds>(
+                         now.time_since_epoch())
+                         .count()
+                  << '\n';
+      },
+      true)
+      ->Attach(ctx);
+
+  std::make_shared<Timer>(
+      std::chrono::seconds(1),
       [] {
         auto now = std::chrono::steady_clock::now();
         std::cout << "From timer, duration: "

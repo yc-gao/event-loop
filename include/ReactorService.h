@@ -71,7 +71,7 @@ class ReactorService : public ServiceAdapter<ReactorService> {
  public:
   typedef std::function<void()> functor_type;
 
-  ReactorService(ServiceContext* context);
+  ReactorService(ServiceContext& context);
   virtual ~ReactorService();
 
   void AddChannel(ReactorChannel* channel);
@@ -83,9 +83,10 @@ class ReactorService : public ServiceAdapter<ReactorService> {
   void Run();
 
  private:
-  ServiceContext* context_;
-  ExecutorService* executor_service_;
+  ServiceContext& context_;
+  ExecutorService& executor_service_;
   int epollfd_;
+  std::atomic<int> channel_count_{0};
   folly::UMPSCQueue<functor_type, false> functor_queue_;
 
   static const int kMaxEvents = 200;

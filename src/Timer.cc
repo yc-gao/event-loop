@@ -11,8 +11,9 @@ Timer::Timer(const duration_type& duration, functor_type&& functor,
 
 void Timer::Attach(ServiceContext& context) {
   DeadlineTimerService* service = &context.UseService<DeadlineTimerService>();
-  service->ScheduleAfter(
+  void* handler = service->ScheduleAfter(
       duration_, [timer = shared_from_this()] { timer->functor_(); },
       repeated_);
+  service->OnShutdown([=] { service->Remove(handler); });
   service->Release();
 }

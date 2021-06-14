@@ -4,11 +4,12 @@
 #include "ServiceRegistry.h"
 
 ServiceContext::ServiceContext(int concurrency_hint)
-    : service_registry(new ServiceRegistry()),
-      concurrency_hint(concurrency_hint) {}
+    : concurrency_hint(concurrency_hint),
+      service_registry(new ServiceRegistry()) {}
 
 ServiceContext::~ServiceContext() {
-  if (service_registry) delete service_registry;
+  CHECK_NOTNULL(service_registry);
+  delete service_registry;
 }
 
 void ServiceContext::OnShutdown(functor_type&& functor) {

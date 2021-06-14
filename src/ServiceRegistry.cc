@@ -2,9 +2,14 @@
 
 #include "Service.h"
 
+ServiceRegistry::~ServiceRegistry() {
+  for (auto it : key2service_) {
+    delete it.second;
+  }
+}
+
 Service* ServiceRegistry::DoUseService(key_type key,
-                                       const ServiceBuilder& builder,
-                                       ServiceContext* context) {
+                                       const ServiceBuilder& builder) {
   std::lock_guard<std::recursive_mutex> service_lock(service_mutex_);
   Service* ptr = nullptr;
   while (ptr == nullptr) {
@@ -30,9 +35,5 @@ void ServiceRegistry::Shutdown() {
 void ServiceRegistry::Join() {
   for (auto it : key2service_) {
     it.second->Join();
-  }
-
-  for (auto it : key2service_) {
-    delete it.second;
   }
 }

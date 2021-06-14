@@ -9,6 +9,21 @@
 
 #include "logging.h"
 
+// +----------+   Shutdown()     +----------+
+// | kRunning +----------------->| kWaiting |
+// +----------+                  +----+-----+
+//                                    |
+//                                    |
+//                                    |
+//                                    | ref count == 0
+//                                    |
+//                                    |
+//                                    |
+//                                    v
+// +---------+                   +----------+
+// | kClosed |<------------------+ kClosing |
+// +---------+     Close()       +----------+
+
 class Service {
  public:
   typedef std::function<void()> functor_type;
@@ -26,6 +41,7 @@ class Service {
     if (state_ == State::kRunning) {
       return this;
     }
+    count_--;
     return nullptr;
   }
 
@@ -100,11 +116,11 @@ class ServiceAdapter : public Service {
  public:
   class Builder {
    public:
-    Builder(ServiceContext* context) : context_(context) {}
+    Builder(ServiceContext& context) : context_(context) {}
     Impl* Build() const { return new Impl(context_); }
 
    private:
-    ServiceContext* context_;
+    ServiceContext& context_;
   };
 
   ServiceAdapter() : ServiceAdapter(typeid(Impl).name()) {}

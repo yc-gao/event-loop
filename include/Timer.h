@@ -22,8 +22,3 @@ class Timer : public std::enable_shared_from_this<Timer> {
   functor_type functor_;
   bool repeated_;
 };
-
-template <typename... Args>
-decltype(auto) make_timer(Args&&... args) {
-  return std::make_shared<Timer>(std::forward<Args>(args)...);
-}
